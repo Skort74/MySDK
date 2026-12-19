@@ -336,7 +336,7 @@ export default function PosPage() {
     <div className="min-h-screen bg-[#F5F1EA] text-[#26211C]">
       {/* Top Bar */}
       <header className="no-print sticky top-0 z-20 bg-[#FAF7F2]/95 shadow-[0_2px_12px_rgba(38,33,28,0.06)] backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10">
           <div className="flex items-baseline gap-3">
             <h1
               className="text-2xl font-medium tracking-tight text-[#26211C]"
@@ -394,7 +394,7 @@ export default function PosPage() {
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-10">
         {/* REGISTER */}
         {tab === "register" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">

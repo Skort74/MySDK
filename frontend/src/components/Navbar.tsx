@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, type User } from "@/lib/api";
 
-export function Navbar() {
+export function Navbar({ variant = "light" }: { variant?: "light" | "stone" }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
 
@@ -22,55 +22,59 @@ export function Navbar() {
     router.refresh();
   }
 
+  const bg =
+    variant === "stone"
+      ? "bg-[#ECEAE0]/95"
+      : "bg-[#FBF9EF]/95 shadow-[0_2px_12px_rgba(38,33,28,0.06)]";
+
   return (
-    <header className="sticky top-0 z-20 bg-[#FAF7F2]/95 shadow-[0_2px_12px_rgba(38,33,28,0.06)] backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link
-          href="/"
-          className="text-2xl font-medium tracking-tight text-[#26211C]"
-          style={{ fontFamily: "var(--font-display), Georgia, serif" }}
-        >
-          mySDK
-        </Link>
-        <nav className="flex items-center gap-2 text-sm font-medium">
+    <header className={`sticky top-0 z-20 w-full backdrop-blur ${bg}`}>
+      <div className="flex h-[72px] w-full items-center justify-between px-[clamp(20px,3.2vw,56px)]">
+        <div className="flex items-center gap-6">
           <Link
-            href="/pos"
-            className="rounded-full px-3 py-1.5 text-[#5C5247] transition hover:bg-[#EFE9DF] hover:text-[#26211C]"
+            href="/"
+            className="text-[22px] font-medium tracking-tight text-[#2A1E19]"
+            style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            POS
+            mySDK
           </Link>
+          <nav className="hidden items-center gap-5 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#3D4122] sm:flex">
+            <Link href="/" className="hover:underline underline-offset-4">
+              Beranda
+            </Link>
+            <Link href="/#warung" className="hover:underline underline-offset-4">
+              Warung
+            </Link>
+            <Link href="/#menu" className="hover:underline underline-offset-4">
+              Menu
+            </Link>
+            {user?.role === "customer" && (
+              <Link href="/orders" className="hover:underline underline-offset-4">
+                Pesanan
+              </Link>
+            )}
+            {user?.role === "penjual" && (
+              <Link href="/seller" className="hover:underline underline-offset-4">
+                Warung Saya
+              </Link>
+            )}
+            {user?.role === "admin" && (
+              <Link href="/admin" className="hover:underline underline-offset-4">
+                Admin
+              </Link>
+            )}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.12em]">
           {user ? (
             <>
-              {user.role === "customer" && (
-                <Link
-                  href="/orders"
-                  className="rounded-full px-3 py-1.5 text-[#5C5247] transition hover:bg-[#EFE9DF] hover:text-[#26211C]"
-                >
-                  Pesanan
-                </Link>
-              )}
-              {user.role === "penjual" && (
-                <Link
-                  href="/seller"
-                  className="rounded-full px-3 py-1.5 text-[#5C5247] transition hover:bg-[#EFE9DF] hover:text-[#26211C]"
-                >
-                  Warung Saya
-                </Link>
-              )}
-              {user.role === "admin" && (
-                <Link
-                  href="/admin"
-                  className="rounded-full px-3 py-1.5 text-[#5C5247] transition hover:bg-[#EFE9DF] hover:text-[#26211C]"
-                >
-                  Admin
-                </Link>
-              )}
-              <span className="hidden px-1 text-xs text-[#7A6F63] sm:inline">
+              <span className="hidden normal-case tracking-normal text-xs font-normal text-[#6B5D51] md:inline">
                 {user.name}
               </span>
               <button
                 onClick={handleLogout}
-                className="rounded-full bg-[#FFFDF9] px-3.5 py-1.5 text-[#5C5247] shadow-[0_1px_4px_rgba(38,33,28,0.08)] transition hover:bg-[#EFE9DF]"
+                className="bg-[#231C19] px-4 py-2.5 text-[#FBF9EF] transition hover:bg-[#3B2F28]"
               >
                 Keluar
               </button>
@@ -79,19 +83,19 @@ export function Navbar() {
             <>
               <Link
                 href="/register"
-                className="rounded-full px-3 py-1.5 text-[#5C5247] transition hover:bg-[#EFE9DF] hover:text-[#26211C]"
+                className="hidden text-[#3D4122] hover:underline underline-offset-4 sm:inline"
               >
                 Daftar
               </Link>
               <Link
                 href="/login"
-                className="rounded-full bg-[#2C251E] px-4 py-1.5 text-[#FAF7F2] shadow-[0_2px_6px_rgba(38,33,28,0.14)] transition hover:bg-[#1F1A15]"
+                className="bg-[#231C19] px-5 py-2.5 text-[#FBF9EF] transition hover:bg-[#3B2F28]"
               >
                 Masuk
               </Link>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

@@ -9,3 +9,5 @@ frontend/.next/
 .agy/
 .gemini/
 *.pdf
+frontend/AGENTS.md
+linkedin-screenshots/

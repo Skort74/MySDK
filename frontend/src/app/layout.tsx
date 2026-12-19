@@ -1,35 +1,42 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Caveat, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  variable: "--font-sans",
+  weight: ["300", "400", "500", "600", "700", "800"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const fraunces = Fraunces({
+const playfair = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-display",
   weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-script",
+  weight: ["500", "600"],
 });
 
 export const metadata: Metadata = {
   title: "mySDK — Pemesanan Makanan Kawasan SDK",
-  description: "Platform pemesanan makanan online untuk warung di kawasan SDK.",
+  description:
+    "Platform pemesanan makanan online dan reservasi meja untuk warung di kawasan SDK.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${playfair.variable} ${caveat.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F5F1EA] text-[#26211C] selection:bg-[#D9C7AE]">
+      <body
+        className="min-h-full flex flex-col bg-[#ECEAE0] text-[#2A1E19] selection:bg-[#D4C8BA]"
+        style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}
+      >
         {children}
       </body>
     </html>
