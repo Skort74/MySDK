@@ -84,6 +84,9 @@ struct OrderRow {
     total_price: i32,
     promo_code: Option<String>,
     discount_amount: i32,
+    payment_method: Option<String>,
+    payment_status: String,
+    paid_at: Option<DateTime<Utc>>,
     note: Option<String>,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -191,6 +194,11 @@ struct UpdateOrderStatusReq {
 }
 
 #[derive(Deserialize)]
+struct PayOrderReq {
+    payment_method: String,
+}
+
+#[derive(Deserialize)]
 struct CreateWarungReq {
     owner_id: Uuid,
     name: String,
@@ -279,6 +287,7 @@ async fn main() {
         // Customer orders & reservations
         .route("/api/orders", get(list_my_orders).post(create_order))
         .route("/api/orders/{id}", get(get_order_detail))
+        .route("/api/orders/{id}/pay", post(pay_my_order))
         .route("/api/orders/{id}/cancel", post(cancel_my_order))
         .route("/api/reservations", get(list_my_reservations).post(create_reservation))
         .route("/api/reservations/{id}/cancel", post(cancel_my_reservation))
@@ -557,7 +566,7 @@ async fn create_order(
     let order = sqlx::query_as::<_, OrderRow>(
         "INSERT INTO orders (order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note)
          VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7)
-         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note, created_at, updated_at",
+         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at",
     )
     .bind(order_code)
     .bind(claims.sub)
@@ -595,7 +604,7 @@ async fn list_my_orders(
 ) -> ApiResult<Json<Vec<OrderRow>>> {
     let claims = require_role(&headers, &state.jwt_secret, "customer")?;
     let rows = sqlx::query_as::<_, OrderRow>(
-        "SELECT id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note, created_at, updated_at
+        "SELECT id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at
          FROM orders WHERE customer_id = $1 ORDER BY created_at DESC",
     )
     .bind(claims.sub)
@@ -612,7 +621,7 @@ async fn get_order_detail(
 ) -> ApiResult<Json<Value>> {
     let claims = require_user(&headers, &state.jwt_secret)?;
     let order = sqlx::query_as::<_, OrderRow>(
-        "SELECT id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note, created_at, updated_at
+        "SELECT id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at
          FROM orders WHERE id = $1",
     )
     .bind(id)
@@ -660,7 +669,7 @@ async fn cancel_my_order(
     let order = sqlx::query_as::<_, OrderRow>(
         "UPDATE orders SET status = 'batal', updated_at = NOW()
          WHERE id = $1 AND customer_id = $2 AND status = 'pending'
-         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note, created_at, updated_at",
+         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at",
     )
     .bind(id)
     .bind(claims.sub)
@@ -792,7 +801,7 @@ async fn seller_list_orders(
     let claims = require_role(&headers, &state.jwt_secret, "penjual")?;
     let warung_id = seller_warung_id(&state.db, claims.sub).await?;
     let rows = sqlx::query_as::<_, OrderRow>(
-        "SELECT id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note, created_at, updated_at
+        "SELECT id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at
          FROM orders WHERE warung_id = $1 ORDER BY created_at DESC",
     )
     .bind(warung_id)
@@ -837,7 +846,7 @@ async fn seller_update_order_status(
     let order = sqlx::query_as::<_, OrderRow>(
         "UPDATE orders SET status = $1, updated_at = NOW()
          WHERE id = $2 AND warung_id = $3
-         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, note, created_at, updated_at",
+         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at",
     )
     .bind(&req.status)
     .bind(id)
@@ -1365,4 +1374,38 @@ async fn put_pos_state(
     .map_err(db_err)?;
 
     Ok(Json(json!({ "ok": true })))
+}
+
+async fn pay_my_order(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(req): Json<PayOrderReq>,
+) -> ApiResult<Json<OrderRow>> {
+    let claims = require_role(&headers, &state.jwt_secret, "customer")?;
+    if !matches!(
+        req.payment_method.as_str(),
+        "QRIS" | "Transfer Bank" | "Bayar di Tempat"
+    ) {
+        return Err(err(StatusCode::BAD_REQUEST, "Metode pembayaran tidak valid"));
+    }
+
+    let order = sqlx::query_as::<_, OrderRow>(
+        "UPDATE orders
+         SET payment_method = $1,
+             payment_status = 'paid',
+             paid_at = COALESCE(paid_at, NOW()),
+             updated_at = NOW()
+         WHERE id = $2 AND customer_id = $3 AND status <> 'batal'
+         RETURNING id, order_code, customer_id, warung_id, status, total_price, promo_code, discount_amount, payment_method, payment_status, paid_at, note, created_at, updated_at",
+    )
+    .bind(&req.payment_method)
+    .bind(id)
+    .bind(claims.sub)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(db_err)?
+    .ok_or_else(|| err(StatusCode::BAD_REQUEST, "Pesanan tidak ditemukan atau sudah dibatalkan"))?;
+
+    Ok(Json(order))
 }
