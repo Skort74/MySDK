@@ -39,6 +39,9 @@ export interface Order {
   total_price: number;
   promo_code: string | null;
   discount_amount: number;
+  payment_method: "QRIS" | "Transfer Bank" | "Bayar di Tempat" | null;
+  payment_status: "unpaid" | "paid";
+  paid_at: string | null;
   note: string | null;
   created_at: string;
   updated_at: string;
@@ -66,6 +69,14 @@ export interface Reservation {
   created_at: string;
 }
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -77,7 +88,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error ?? `Request gagal (${res.status})`);
+    throw new ApiError(data.error ?? `Request gagal (${res.status})`, res.status);
   }
   return data as T;
 }

@@ -4,7 +4,9 @@ import { Suspense, use, useEffect, useMemo, useState, type FormEvent } from "rea
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import {
+  ApiError,
   api,
   formatRupiah,
   type Menu,
@@ -13,9 +15,9 @@ import {
   type Warung,
 } from "@/lib/api";
 
-const CARD = "rounded-2xl bg-[#FFFDF9] shadow-[0_2px_10px_rgba(38,33,28,0.06)]";
+const CARD = "bg-[#FBF9EF] text-[#2A1E19] shadow-[0_6px_22px_rgba(20,14,10,0.1)]";
 const INPUT =
-  "min-h-[42px] rounded-xl bg-[#FAF7F2] px-3.5 py-2 text-sm shadow-[inset_0_1px_3px_rgba(38,33,28,0.06)] outline-none focus:ring-2 focus:ring-[#8A5A3C]/30";
+  "min-h-[44px] bg-[#ECEAE0] px-4 py-2 text-sm text-[#2A1E19] shadow-[inset_0_1px_3px_rgba(36,26,21,0.08)] outline-none focus:ring-2 focus:ring-[#3D4122]/30";
 
 export default function WarungPage({
   params,
@@ -25,10 +27,10 @@ export default function WarungPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F5F1EA] text-[#26211C]">
-          <Navbar />
-          <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-            <p className="text-sm text-[#7A6F63]">Memuat warung...</p>
+        <div className="min-h-screen w-full bg-[#ECEAE0] text-[#2A1E19]">
+          <Navbar variant="stone" />
+          <main className="w-full px-[clamp(20px,3.2vw,56px)] py-10">
+            <p className="text-sm text-[#5C4E44]">Memuat warung...</p>
           </main>
         </div>
       }
@@ -48,10 +50,12 @@ function WarungContent({ params }: { params: Promise<{ id: string }> }) {
   const [note, setNote] = useState("");
   const [promoCode, setPromoCode] = useState("");
   const [tableCount, setTableCount] = useState("1");
-  const [reservedFor, setReservedFor] = useState("");
+  const [resDate, setResDate] = useState("");
+  const [resTime, setResTime] = useState("12:00");
   const [resNote, setResNote] = useState("");
   const [resMsg, setResMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -88,13 +92,14 @@ function WarungContent({ params }: { params: Promise<{ id: string }> }) {
   async function checkout() {
     if (!warung || totalItems === 0) return;
     setError(null);
+    setCheckoutError(null);
     setSubmitting(true);
     try {
       const items = Object.entries(cart).map(([menu_id, qty]) => ({
         menu_id,
         qty,
       }));
-      await api<Order>("/api/orders", {
+      const created = await api<Order>("/api/orders", {
         method: "POST",
         body: JSON.stringify({
           warung_id: warung.id,
@@ -103,9 +108,13 @@ function WarungContent({ params }: { params: Promise<{ id: string }> }) {
           items,
         }),
       });
-      router.push("/orders");
+      router.push(`/payment/${created.id}`);
     } catch (e) {
-      setError((e as Error).message);
+      if (e instanceof ApiError && e.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setCheckoutError((e as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -113,131 +122,157 @@ function WarungContent({ params }: { params: Promise<{ id: string }> }) {
 
   async function reserveTable(e: FormEvent) {
     e.preventDefault();
-    if (!warung || !reservedFor) return;
+    if (!warung) return;
+    if (!resDate || !resTime) {
+      setError("Silakan pilih tanggal dan jam reservasi terlebih dahulu.");
+      return;
+    }
     setError(null);
     setResMsg(null);
     try {
+      const iso = new Date(`${resDate}T${resTime}:00`).toISOString();
       await api("/api/reservations", {
         method: "POST",
         body: JSON.stringify({
           warung_id: warung.id,
           table_count: Number(tableCount),
-          reserved_for: new Date(reservedFor).toISOString(),
+          reserved_for: iso,
           note: resNote.trim() || null,
         }),
       });
       setResMsg("Reservasi meja berhasil dikirim.");
       setResNote("");
-      setReservedFor("");
+      setResDate("");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login");
+        return;
+      }
       setError((err as Error).message);
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F1EA] pb-32 text-[#26211C]">
-      <Navbar />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <Link href="/" className="text-sm text-[#7A6F63] hover:text-[#26211C]">
-          ← Kembali ke katalog
-        </Link>
+    <div className="min-h-screen w-full bg-[#3B2F28] pb-32 text-[#FBF9EF]">
+      <div className="w-full bg-[#ECEAE0] text-[#2A1E19]">
+        <Navbar variant="stone" />
+        <div className="w-full px-[clamp(20px,3.2vw,56px)] pt-4 pb-10">
+          <Link
+            href="/"
+            className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#3D4122] hover:underline underline-offset-4"
+          >
+            ← Kembali ke Beranda
+          </Link>
 
-        {loading && <p className="mt-6 text-sm text-[#7A6F63]">Memuat menu...</p>}
-        {error && (
-          <p className="mt-4 rounded-2xl bg-[#F9ECE9] p-3.5 text-sm text-[#7A3B2E] shadow-[0_1px_4px_rgba(38,33,28,0.05)]">
-            {error}
-          </p>
-        )}
+          {loading && <p className="mt-6 text-sm text-[#5C4E44]">Memuat menu...</p>}
+          {error && (
+            <p className="mt-4 bg-[#593323]/10 p-3.5 text-sm text-[#593323]">
+              {error}
+            </p>
+          )}
 
-        {warung && (
-          <>
-            <div className="mt-4 flex items-start justify-between gap-2">
+          {warung && (
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
               <div>
+                <p
+                  className="text-3xl text-[#593323]"
+                  style={{ fontFamily: "var(--font-script), cursive" }}
+                >
+                  menu pilihan
+                </p>
                 <h1
-                  className="text-3xl font-medium"
+                  className="mt-1 text-[clamp(32px,4.5vw,56px)] font-medium leading-tight text-[#3D4122]"
                   style={{ fontFamily: "var(--font-display), Georgia, serif" }}
                 >
                   {warung.name}
                 </h1>
                 {warung.description && (
-                  <p className="mt-1 text-sm text-[#7A6F63]">{warung.description}</p>
+                  <p className="mt-2 max-w-xl text-sm text-[#5C4E44]">
+                    {warung.description}
+                  </p>
                 )}
               </div>
               <span
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                className={`px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] ${
                   warung.is_open
-                    ? "bg-[#EEF3EC] text-[#354930]"
-                    : "bg-[#EFE9DF] text-[#7A6F63]"
+                    ? "bg-[#3D4122] text-[#FBF9EF]"
+                    : "bg-[#231C19]/80 text-[#D4C8BA]"
                 }`}
               >
                 {warung.is_open ? "Buka" : "Tutup"}
               </span>
             </div>
+          )}
+        </div>
+      </div>
 
-            {promos.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {promos.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPromoCode(p.code)}
-                    className={`rounded-full px-3.5 py-2 text-left text-xs shadow-[0_1px_5px_rgba(38,33,28,0.07)] transition ${
-                      promoCode.toUpperCase() === p.code
-                        ? "bg-[#EEF3EC] text-[#354930]"
-                        : "bg-[#FFFDF9] text-[#5C5247] hover:bg-[#EFE9DF]"
-                    }`}
-                  >
-                    <span className="font-mono font-semibold">{p.code}</span> · hemat{" "}
-                    {formatRupiah(p.discount_amount)}
-                    {p.min_order > 0 ? ` (min. ${formatRupiah(p.min_order)})` : ""}
-                  </button>
-                ))}
-              </div>
-            )}
+      {warung && (
+        <main className="w-full space-y-12 px-[clamp(20px,3.2vw,56px)] py-12">
+          {promos.length > 0 && (
+            <div className="flex flex-wrap gap-3">
+              {promos.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPromoCode(p.code)}
+                  className={`px-4 py-2.5 text-left text-xs shadow-[0_4px_12px_rgba(0,0,0,0.2)] transition ${
+                    promoCode.toUpperCase() === p.code
+                      ? "bg-[#3D4122] text-[#FBF9EF]"
+                      : "bg-[#FBF9EF] text-[#2A1E19] hover:bg-[#ECEAE0]"
+                  }`}
+                >
+                  <span className="font-mono font-bold">{p.code}</span> · hemat{" "}
+                  {formatRupiah(p.discount_amount)}
+                  {p.min_order > 0 ? ` (min. ${formatRupiah(p.min_order)})` : ""}
+                </button>
+              ))}
+            </div>
+          )}
 
-            <div className="mt-6 space-y-3">
-              {menus.map((m) => {
-                const qty = cart[m.id] ?? 0;
-                return (
-                  <div
-                    key={m.id}
-                    className={`${CARD} flex items-center justify-between gap-4 p-4`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      {m.photo_url && (
-                        <img
-                          src={m.photo_url}
-                          alt={m.name}
-                          className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <h2
-                          className="text-lg font-medium"
-                          style={{
-                            fontFamily: "var(--font-display), Georgia, serif",
-                          }}
-                        >
-                          {m.name}
-                        </h2>
-                        {m.description && (
-                          <p className="text-sm text-[#7A6F63]">{m.description}</p>
-                        )}
-                        <p className="mt-1 text-sm font-semibold text-[#8A5A3C]">
-                          {formatRupiah(m.price)}
-                        </p>
-                      </div>
+          <div className="grid grid-cols-1 gap-[clamp(16px,2vw,28px)] sm:grid-cols-2 lg:grid-cols-3">
+            {menus.map((m) => {
+              const qty = cart[m.id] ?? 0;
+              return (
+                <article
+                  key={m.id}
+                  className={`${CARD} flex h-full flex-col overflow-hidden`}
+                >
+                  {m.photo_url && (
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#A5977B]">
+                      <img
+                        src={m.photo_url}
+                        alt={m.name}
+                        className="h-full w-full object-cover"
+                      />
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                  )}
+                  <div className="flex flex-1 flex-col p-6">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h2
+                        className="text-xl font-medium"
+                        style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+                      >
+                        {m.name}
+                      </h2>
+                      <span className="shrink-0 text-sm font-bold text-[#593323]">
+                        {formatRupiah(m.price)}
+                      </span>
+                    </div>
+                    {m.description && (
+                      <p className="mt-2 flex-1 text-sm text-[#5C4E44]">
+                        {m.description}
+                      </p>
+                    )}
+                    <div className="mt-5 flex items-center justify-end gap-2">
                       {qty > 0 && (
                         <>
                           <button
                             onClick={() => updateQty(m.id, -1)}
-                            className="h-9 w-9 rounded-xl bg-[#FAF7F2] text-sm font-bold shadow-[0_1px_3px_rgba(38,33,28,0.08)] hover:bg-[#EFE9DF]"
+                            className="h-10 w-10 bg-[#ECEAE0] text-sm font-bold text-[#2A1E19] hover:bg-[#D4C8BA]"
                           >
                             −
                           </button>
-                          <span className="w-5 text-center text-sm font-semibold">
+                          <span className="w-6 text-center text-sm font-bold">
                             {qty}
                           </span>
                         </>
@@ -245,43 +280,51 @@ function WarungContent({ params }: { params: Promise<{ id: string }> }) {
                       <button
                         disabled={!warung.is_open}
                         onClick={() => updateQty(m.id, 1)}
-                        className="h-9 rounded-xl bg-[#2C251E] px-3.5 text-sm font-medium text-[#FAF7F2] shadow-[0_2px_6px_rgba(38,33,28,0.14)] hover:bg-[#1F1A15] disabled:opacity-40"
+                        className="h-10 bg-[#231C19] px-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#FBF9EF] transition hover:bg-[#593323] disabled:opacity-40"
                       >
                         {qty > 0 ? "+" : "Tambah"}
                       </button>
                     </div>
                   </div>
-                );
-              })}
-              {menus.length === 0 && (
-                <p className="text-sm text-[#7A6F63]">
-                  Belum ada menu tersedia di warung ini.
-                </p>
-              )}
-            </div>
-
-            <section className={`${CARD} mt-8 p-5`}>
-              <h2
-                className="text-xl font-medium"
-                style={{ fontFamily: "var(--font-display), Georgia, serif" }}
-              >
-                Reservasi Meja
-              </h2>
-              <p className="text-xs text-[#7A6F63]">
-                Pesan meja terlebih dahulu sebelum datang ke warung.
+                </article>
+              );
+            })}
+            {menus.length === 0 && (
+              <p className="text-sm text-[#D4C8BA]">
+                Belum ada menu tersedia di warung ini.
               </p>
-              {resMsg && (
-                <p className="mt-2.5 rounded-xl bg-[#EEF3EC] p-2.5 text-xs text-[#354930]">
-                  {resMsg}{" "}
-                  <Link href="/orders" className="underline">
-                    Lihat di Pesanan
-                  </Link>
-                </p>
-              )}
-              <form
-                onSubmit={reserveTable}
-                className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-4"
-              >
+            )}
+          </div>
+
+          <section className={`${CARD} p-[clamp(24px,3.5vw,44px)]`}>
+            <p
+              className="text-3xl text-[#593323]"
+              style={{ fontFamily: "var(--font-script), cursive" }}
+            >
+              reservasi
+            </p>
+            <h2
+              className="mt-1 text-3xl font-medium"
+              style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+            >
+              Pesan <em className="italic">Meja</em>
+            </h2>
+            {resMsg && (
+              <p className="mt-3 bg-[#3D4122]/10 p-3 text-sm text-[#3D4122]">
+                {resMsg}{" "}
+                <Link href="/orders" className="font-semibold underline">
+                  Lihat di Pesanan
+                </Link>
+              </p>
+            )}
+            <form onSubmit={reserveTable} className="mt-5 space-y-5">
+              <DateTimePicker
+                date={resDate}
+                time={resTime}
+                onDateChange={setResDate}
+                onTimeChange={setResTime}
+              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[140px_1fr_auto]">
                 <input
                   type="number"
                   min={1}
@@ -294,60 +337,62 @@ function WarungContent({ params }: { params: Promise<{ id: string }> }) {
                   className={INPUT}
                 />
                 <input
-                  type="datetime-local"
-                  required
-                  value={reservedFor}
-                  onChange={(e) => setReservedFor(e.target.value)}
-                  aria-label="Waktu reservasi"
-                  className={INPUT}
-                />
-                <input
                   type="text"
-                  placeholder="Catatan (opsional)"
+                  placeholder="Catatan (opsional, mis. dekat jendela)"
                   value={resNote}
                   onChange={(e) => setResNote(e.target.value)}
                   className={INPUT}
                 />
                 <button
                   type="submit"
-                  className="min-h-[42px] rounded-xl bg-[#2C251E] px-4 py-2 text-sm font-medium text-[#FAF7F2] shadow-[0_2px_6px_rgba(38,33,28,0.14)] hover:bg-[#1F1A15]"
+                  className="min-h-[44px] bg-[#231C19] px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-[#FBF9EF] transition hover:bg-[#3B2F28]"
                 >
                   Pesan Meja
                 </button>
-              </form>
-            </section>
-          </>
-        )}
-      </main>
+              </div>
+            </form>
+          </section>
+        </main>
+      )}
 
       {totalItems > 0 && warung && (
-        <div className="fixed inset-x-0 bottom-0 bg-[#FFFDF9]/95 p-4 shadow-[0_-4px_20px_rgba(38,33,28,0.09)] backdrop-blur">
-          <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="fixed inset-x-0 bottom-0 z-30 bg-[#FBF9EF] px-[clamp(20px,3.2vw,56px)] py-4 text-[#2A1E19] shadow-[0_-8px_28px_rgba(20,14,10,0.28)]">
+          {checkoutError && (
+            <p className="mb-2.5 bg-[#593323]/12 px-3 py-2 text-xs font-medium text-[#593323]">
+              {checkoutError}
+            </p>
+          )}
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 placeholder="Catatan (opsional)"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className={`${INPUT} sm:w-48`}
+                className={`${INPUT} sm:w-52`}
               />
               <input
                 type="text"
-                placeholder="Kode promo (opsional)"
+                placeholder="Kode promo"
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 className={`${INPUT} font-mono sm:w-44`}
               />
             </div>
-            <div className="flex items-center justify-between gap-4 sm:justify-end">
+            <div className="flex items-center justify-between gap-5 sm:justify-end">
               <div className="text-sm">
-                <span className="text-[#7A6F63]">{totalItems} item · </span>
-                <span className="font-bold">{formatRupiah(subtotal)}</span>
+                <span className="text-[#5C4E44]">{totalItems} item · </span>
+                <span
+                  className="text-xl font-medium"
+                  style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+                >
+                  {formatRupiah(subtotal)}
+                </span>
               </div>
               <button
                 onClick={checkout}
                 disabled={submitting}
-                className="min-h-[44px] rounded-xl bg-[#8A5A3C] px-5 py-2 text-sm font-semibold text-[#FFFDF9] shadow-[0_2px_8px_rgba(138,90,60,0.22)] hover:bg-[#754B31] disabled:opacity-50"
+                className="min-h-[46px] bg-[#231C19] px-6 text-[12px] font-bold uppercase tracking-[0.14em] text-[#FBF9EF] transition hover:bg-[#593323] disabled:opacity-50"
               >
                 {submitting ? "Memesan..." : "Pesan Sekarang"}
               </button>

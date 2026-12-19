@@ -18,9 +18,9 @@ interface Report {
   month_revenue: number;
 }
 
-const CARD = "rounded-2xl bg-[#FFFDF9] shadow-[0_2px_10px_rgba(38,33,28,0.06)]";
+const CARD = "bg-[#FBF9EF] text-[#2A1E19] shadow-[0_6px_22px_rgba(20,14,10,0.16)]";
 const INPUT =
-  "min-h-[42px] rounded-xl bg-[#FAF7F2] px-3.5 py-2 text-sm shadow-[inset_0_1px_3px_rgba(38,33,28,0.06)] outline-none focus:ring-2 focus:ring-[#8A5A3C]/30";
+  "min-h-[44px] bg-[#ECEAE0] px-4 py-2 text-sm text-[#2A1E19] shadow-[inset_0_1px_3px_rgba(36,26,21,0.08)] outline-none focus:ring-2 focus:ring-[#3D4122]/30";
 
 export default function SellerPage() {
   const [menus, setMenus] = useState<Menu[]>([]);
@@ -208,79 +208,99 @@ export default function SellerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F1EA] text-[#26211C]">
-      <Navbar />
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        <h1
-          className="text-3xl font-medium"
-          style={{ fontFamily: "var(--font-display), Georgia, serif" }}
-        >
-          Dashboard Penjual
-        </h1>
-        {error && (
-          <p className="rounded-2xl bg-[#F9ECE9] p-3.5 text-sm text-[#7A3B2E]">
-            {error}
+    <div className="min-h-screen w-full bg-[#3B2F28] text-[#FBF9EF]">
+      <div className="w-full bg-[#ECEAE0] text-[#2A1E19]">
+        <Navbar variant="stone" />
+        <div className="w-full px-[clamp(20px,3.2vw,56px)] pt-6 pb-10">
+          <p
+            className="text-3xl text-[#593323]"
+            style={{ fontFamily: "var(--font-script), cursive" }}
+          >
+            dapur warung
           </p>
-        )}
+          <h1
+            className="mt-1 text-[clamp(32px,4.5vw,56px)] font-medium leading-tight text-[#3D4122]"
+            style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+          >
+            Dashboard <em className="italic">Penjual</em>
+          </h1>
+          {report && (
+            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {[
+                { label: "Order Hari Ini", value: String(report.today_orders) },
+                { label: "Omzet Hari Ini", value: formatRupiah(report.today_revenue) },
+                { label: "Order Bulan Ini", value: String(report.month_orders) },
+                { label: "Omzet Bulan Ini", value: formatRupiah(report.month_revenue) },
+              ].map((kpi) => (
+                <div key={kpi.label} className={`${CARD} p-5`}>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6B5D51]">
+                    {kpi.label}
+                  </p>
+                  <p
+                    className="mt-2 text-2xl font-medium text-[#2A1E19]"
+                    style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+                  >
+                    {kpi.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
-        {report && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: "Order Hari Ini", value: String(report.today_orders) },
-              { label: "Omzet Hari Ini", value: formatRupiah(report.today_revenue) },
-              { label: "Order Bulan Ini", value: String(report.month_orders) },
-              { label: "Omzet Bulan Ini", value: formatRupiah(report.month_revenue) },
-            ].map((kpi) => (
-              <div key={kpi.label} className={`${CARD} p-5`}>
-                <p className="text-xs uppercase tracking-wider text-[#7A6F63]">
-                  {kpi.label}
-                </p>
-                <p
-                  className="mt-2 text-2xl font-medium"
-                  style={{ fontFamily: "var(--font-display), Georgia, serif" }}
-                >
-                  {kpi.value}
-                </p>
-              </div>
-            ))}
-          </div>
+      <main className="w-full space-y-12 px-[clamp(20px,3.2vw,56px)] py-12">
+        {error && (
+          <p className="bg-[#593323] p-4 text-sm text-[#FBF9EF]">{error}</p>
         )}
 
         <section>
           <h2
-            className="text-xl font-medium"
+            className="text-2xl font-medium text-[#FBF9EF]"
             style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            Pesanan Masuk
+            Pesanan <em className="italic">Masuk</em>
           </h2>
-          <div className="mt-3 space-y-3">
+          <div className="mt-4 space-y-3">
             {orders.length === 0 && (
-              <p className="text-sm text-[#7A6F63]">Belum ada pesanan.</p>
+              <p className="text-sm text-[#D4C8BA]">Belum ada pesanan.</p>
             )}
             {orders.map((o) => (
               <div
                 key={o.id}
-                className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4`}
+                className={`${CARD} flex flex-wrap items-center justify-between gap-4 p-5`}
               >
                 <div>
-                  <p className="font-mono text-sm font-semibold">{o.order_code}</p>
-                  <p className="text-sm text-[#7A6F63]">
+                  <p className="font-mono text-sm font-bold">{o.order_code}</p>
+                  <p className="mt-0.5 text-sm text-[#5C4E44]">
                     {formatRupiah(o.total_price)}
                     {o.promo_code && o.discount_amount > 0
                       ? ` (promo ${o.promo_code})`
                       : ""}{" "}
                     · status:{" "}
-                    <span className="font-medium text-[#26211C]">{o.status}</span>
+                    <span className="font-semibold text-[#2A1E19]">{o.status}</span>
+                    {" · "}
+                    <span
+                      className={
+                        o.payment_status === "paid"
+                          ? "font-semibold text-[#3D4122]"
+                          : "text-[#593323]"
+                      }
+                    >
+                      {o.payment_status === "paid"
+                        ? `Lunas (${o.payment_method ?? "Manual"})`
+                        : "Belum bayar"}
+                    </span>
                   </p>
                   {o.note && (
-                    <p className="text-xs text-[#7A6F63]">Catatan: {o.note}</p>
+                    <p className="mt-1 text-xs text-[#6B5D51]">Catatan: {o.note}</p>
                   )}
                 </div>
                 <div className="flex gap-2">
                   {o.status === "pending" && (
                     <button
                       onClick={() => setStatus(o.id, "diproses")}
-                      className="rounded-xl bg-[#8A5A3C] px-3.5 py-2 text-xs font-semibold text-[#FFFDF9] hover:bg-[#754B31]"
+                      className="bg-[#231C19] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#3B2F28]"
                     >
                       Proses
                     </button>
@@ -288,7 +308,7 @@ export default function SellerPage() {
                   {o.status === "diproses" && (
                     <button
                       onClick={() => setStatus(o.id, "selesai")}
-                      className="rounded-xl bg-[#536B4D] px-3.5 py-2 text-xs font-semibold text-[#FFFDF9] hover:bg-[#43583E]"
+                      className="bg-[#3D4122] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:opacity-90"
                     >
                       Selesai
                     </button>
@@ -296,7 +316,7 @@ export default function SellerPage() {
                   {(o.status === "pending" || o.status === "diproses") && (
                     <button
                       onClick={() => setStatus(o.id, "batal")}
-                      className="rounded-xl bg-[#F9ECE9] px-3.5 py-2 text-xs font-medium text-[#7A3B2E] hover:bg-[#F1DDD8]"
+                      className="bg-[#593323] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#231C19]"
                     >
                       Batal
                     </button>
@@ -309,35 +329,35 @@ export default function SellerPage() {
 
         <section>
           <h2
-            className="text-xl font-medium"
+            className="text-2xl font-medium text-[#FBF9EF]"
             style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            Reservasi Meja Masuk
+            Reservasi <em className="italic">Meja Masuk</em>
           </h2>
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-4 space-y-3">
             {reservations.length === 0 && (
-              <p className="text-sm text-[#7A6F63]">Belum ada reservasi meja.</p>
+              <p className="text-sm text-[#D4C8BA]">Belum ada reservasi meja.</p>
             )}
             {reservations.map((r) => (
               <div
                 key={r.id}
-                className={`${CARD} flex flex-wrap items-center justify-between gap-2 p-4`}
+                className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-5`}
               >
                 <div>
-                  <p className="text-sm font-medium">
+                  <p className="text-sm font-semibold">
                     {r.table_count} meja ·{" "}
                     {new Date(r.reserved_for).toLocaleString("id-ID")} ·{" "}
-                    <span className="text-[#7A6F63]">{r.status}</span>
+                    <span className="font-normal text-[#5C4E44]">{r.status}</span>
                   </p>
                   {r.note && (
-                    <p className="text-xs text-[#7A6F63]">Catatan: {r.note}</p>
+                    <p className="mt-0.5 text-xs text-[#6B5D51]">Catatan: {r.note}</p>
                   )}
                 </div>
                 <div className="flex gap-2">
                   {r.status === "pending" && (
                     <button
                       onClick={() => setResStatus(r.id, "dikonfirmasi")}
-                      className="rounded-xl bg-[#536B4D] px-3.5 py-1.5 text-xs font-semibold text-[#FFFDF9] hover:bg-[#43583E]"
+                      className="bg-[#3D4122] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:opacity-90"
                     >
                       Konfirmasi
                     </button>
@@ -345,7 +365,7 @@ export default function SellerPage() {
                   {(r.status === "pending" || r.status === "dikonfirmasi") && (
                     <button
                       onClick={() => setResStatus(r.id, "batal")}
-                      className="rounded-xl bg-[#F9ECE9] px-3.5 py-1.5 text-xs font-medium text-[#7A3B2E] hover:bg-[#F1DDD8]"
+                      className="bg-[#593323] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#231C19]"
                     >
                       Batal
                     </button>
@@ -358,14 +378,14 @@ export default function SellerPage() {
 
         <section>
           <h2
-            className="text-xl font-medium"
+            className="text-2xl font-medium text-[#FBF9EF]"
             style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            Promo & Voucher
+            Promo &amp; <em className="italic">Voucher</em>
           </h2>
           <form
             onSubmit={addPromo}
-            className={`${CARD} mt-3 grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-4`}
+            className={`${CARD} mt-4 grid grid-cols-1 gap-3 p-5 sm:grid-cols-4`}
           >
             <input
               required
@@ -393,20 +413,20 @@ export default function SellerPage() {
             />
             <button
               type="submit"
-              className="min-h-[42px] rounded-xl bg-[#2C251E] px-4 py-2 text-sm font-medium text-[#FAF7F2] hover:bg-[#1F1A15]"
+              className="min-h-[44px] bg-[#231C19] px-5 text-[12px] font-bold uppercase tracking-[0.14em] text-[#FBF9EF] hover:bg-[#3B2F28]"
             >
               Tambah Promo
             </button>
           </form>
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             {promos.map((p) => (
               <div
                 key={p.id}
-                className={`${CARD} flex items-center justify-between gap-2 p-4`}
+                className={`${CARD} flex items-center justify-between gap-3 p-5`}
               >
                 <div>
-                  <p className="font-mono text-sm font-semibold">{p.code}</p>
-                  <p className="text-xs text-[#7A6F63]">
+                  <p className="font-mono text-sm font-bold">{p.code}</p>
+                  <p className="text-xs text-[#5C4E44]">
                     Diskon {formatRupiah(p.discount_amount)} · min.{" "}
                     {formatRupiah(p.min_order)}
                   </p>
@@ -414,17 +434,17 @@ export default function SellerPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => togglePromo(p)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                    className={`px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.12em] ${
                       p.is_active
-                        ? "bg-[#EEF3EC] text-[#354930]"
-                        : "bg-[#EFE9DF] text-[#7A6F63]"
+                        ? "bg-[#3D4122] text-[#FBF9EF]"
+                        : "bg-[#ECEAE0] text-[#5C4E44]"
                     }`}
                   >
                     {p.is_active ? "Aktif" : "Nonaktif"}
                   </button>
                   <button
                     onClick={() => deletePromo(p.id)}
-                    className="rounded-full bg-[#F9ECE9] px-3.5 py-1.5 text-xs font-medium text-[#7A3B2E] hover:bg-[#F1DDD8]"
+                    className="bg-[#593323] px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#231C19]"
                   >
                     Hapus
                   </button>
@@ -436,14 +456,14 @@ export default function SellerPage() {
 
         <section>
           <h2
-            className="text-xl font-medium"
+            className="text-2xl font-medium text-[#FBF9EF]"
             style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            Kelola Menu
+            Kelola <em className="italic">Menu</em>
           </h2>
           <form
             onSubmit={addMenu}
-            className={`${CARD} mt-3 grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2`}
+            className={`${CARD} mt-4 grid grid-cols-1 gap-3 p-5 sm:grid-cols-2`}
           >
             <input
               required
@@ -465,14 +485,14 @@ export default function SellerPage() {
               placeholder="Deskripsi singkat"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className={INPUT}
+              className={`${INPUT} sm:col-span-2`}
             />
-            <div className="flex items-center gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <label
                 htmlFor="menu-photo-file"
-                className="cursor-pointer rounded-xl bg-[#EFE9DF] px-3.5 py-2.5 text-sm font-medium text-[#5C5247] transition hover:bg-[#E3DBD0]"
+                className="cursor-pointer bg-[#ECEAE0] px-4 py-2.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[#2A1E19] transition hover:bg-[#D4C8BA]"
               >
-                {uploading ? "Mengupload..." : "Upload Foto (PNG/JPG/WebP)"}
+                {uploading ? "Mengupload..." : "Upload Foto"}
               </label>
               <input
                 id="menu-photo-file"
@@ -488,7 +508,7 @@ export default function SellerPage() {
                 <img
                   src={photoUrl}
                   alt="Preview menu"
-                  className="h-10 w-10 rounded-lg object-cover shadow-sm"
+                  className="h-11 w-11 object-cover shadow-sm"
                 />
               )}
               <input
@@ -502,45 +522,52 @@ export default function SellerPage() {
             <button
               type="submit"
               disabled={uploading}
-              className="min-h-[44px] rounded-xl bg-[#8A5A3C] px-4 py-2 text-sm font-semibold text-[#FFFDF9] shadow-[0_2px_8px_rgba(138,90,60,0.22)] hover:bg-[#754B31] disabled:opacity-50 sm:col-span-2"
+              className="min-h-[46px] bg-[#231C19] px-5 text-[12px] font-bold uppercase tracking-[0.14em] text-[#FBF9EF] hover:bg-[#593323] disabled:opacity-50 sm:col-span-2"
             >
               Tambah Menu
             </button>
           </form>
 
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {menus.map((m) => (
               <div
                 key={m.id}
-                className={`${CARD} flex flex-wrap items-center justify-between gap-2 p-4`}
+                className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4`}
               >
                 <div className="flex items-center gap-3">
                   {m.photo_url && (
                     <img
                       src={m.photo_url}
                       alt={m.name}
-                      className="h-12 w-12 rounded-xl object-cover"
+                      className="h-14 w-14 object-cover"
                     />
                   )}
                   <div>
-                    <p className="font-medium">{m.name}</p>
-                    <p className="text-sm text-[#8A5A3C]">{formatRupiah(m.price)}</p>
+                    <p
+                      className="text-lg font-medium"
+                      style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+                    >
+                      {m.name}
+                    </p>
+                    <p className="text-sm font-bold text-[#593323]">
+                      {formatRupiah(m.price)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => toggleMenu(m)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                    className={`px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] ${
                       m.is_available
-                        ? "bg-[#EEF3EC] text-[#354930]"
-                        : "bg-[#EFE9DF] text-[#7A6F63]"
+                        ? "bg-[#3D4122] text-[#FBF9EF]"
+                        : "bg-[#ECEAE0] text-[#5C4E44]"
                     }`}
                   >
                     {m.is_available ? "Tersedia" : "Habis"}
                   </button>
                   <button
                     onClick={() => deleteMenu(m.id)}
-                    className="rounded-full bg-[#F9ECE9] px-3.5 py-1.5 text-xs font-medium text-[#7A3B2E] hover:bg-[#F1DDD8]"
+                    className="bg-[#593323] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#231C19]"
                   >
                     Hapus
                   </button>

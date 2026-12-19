@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { api, formatRupiah, type Order, type Reservation } from "@/lib/api";
 
-const CARD = "rounded-2xl bg-[#FFFDF9] shadow-[0_2px_10px_rgba(38,33,28,0.06)]";
+const CARD = "bg-[#FBF9EF] text-[#2A1E19] shadow-[0_6px_22px_rgba(20,14,10,0.14)]";
 
 const STATUS_STYLE: Record<string, string> = {
-  pending: "bg-[#FBF3E4] text-[#855E22]",
-  diproses: "bg-[#EAEFF5] text-[#2F4E6F]",
-  dikonfirmasi: "bg-[#EEF3EC] text-[#354930]",
-  selesai: "bg-[#EEF3EC] text-[#354930]",
-  batal: "bg-[#EFE9DF] text-[#7A6F63]",
+  pending: "bg-[#593323]/12 text-[#593323]",
+  diproses: "bg-[#3D4122]/15 text-[#3D4122]",
+  dikonfirmasi: "bg-[#3D4122] text-[#FBF9EF]",
+  selesai: "bg-[#3D4122] text-[#FBF9EF]",
+  batal: "bg-[#231C19]/10 text-[#6B5D51]",
 };
 
 export default function OrdersPage() {
@@ -61,66 +62,97 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F1EA] text-[#26211C]">
-      <Navbar />
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        <section>
+    <div className="min-h-screen w-full bg-[#3B2F28] text-[#FBF9EF]">
+      <div className="w-full bg-[#ECEAE0] text-[#2A1E19]">
+        <Navbar variant="stone" />
+        <div className="w-full px-[clamp(20px,3.2vw,56px)] pt-6 pb-10">
+          <p
+            className="text-3xl text-[#593323]"
+            style={{ fontFamily: "var(--font-script), cursive" }}
+          >
+            aktivitas anda
+          </p>
           <h1
-            className="text-3xl font-medium"
+            className="mt-1 text-[clamp(32px,4.5vw,56px)] font-medium leading-tight text-[#3D4122]"
             style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            Riwayat Pesanan
+            Riwayat <em className="italic">Pesanan</em>
           </h1>
-          <p className="mt-1 text-sm text-[#7A6F63]">
+          <p className="mt-1 text-sm text-[#5C4E44]">
             Tunjukkan kode pesanan saat membayar di warung.
           </p>
+        </div>
+      </div>
 
-          {loading && <p className="mt-6 text-sm text-[#7A6F63]">Memuat pesanan...</p>}
-          {error && (
-            <p className="mt-4 rounded-2xl bg-[#F9ECE9] p-3.5 text-sm text-[#7A3B2E]">
-              {error}
-            </p>
-          )}
+      <main className="w-full space-y-12 px-[clamp(20px,3.2vw,56px)] py-12">
+        {loading && <p className="text-sm text-[#D4C8BA]">Memuat pesanan...</p>}
+        {error && (
+          <p className="bg-[#593323] p-4 text-sm text-[#FBF9EF]">{error}</p>
+        )}
 
+        <section>
+          <h2
+            className="text-2xl font-medium text-[#FBF9EF]"
+            style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+          >
+            Pesanan <em className="italic">Makanan</em>
+          </h2>
           {!loading && !error && orders.length === 0 && (
-            <p className="mt-6 text-sm text-[#7A6F63]">Belum ada pesanan.</p>
+            <p className="mt-3 text-sm text-[#D4C8BA]">Belum ada pesanan.</p>
           )}
-
-          <div className="mt-6 space-y-3">
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             {orders.map((o) => (
-              <div key={o.id} className={`${CARD} p-5`}>
+              <div key={o.id} className={`${CARD} p-6`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-semibold">
+                  <span className="font-mono text-sm font-bold">
                     {o.order_code}
                   </span>
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[o.status]}`}
+                    className={`px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${STATUS_STYLE[o.status]}`}
                   >
                     {o.status}
                   </span>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-sm">
+                <div className="mt-3 flex items-center justify-between">
                   <div>
-                    <span className="font-semibold text-[#8A5A3C]">
+                    <span
+                      className="text-2xl font-medium text-[#593323]"
+                      style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+                    >
                       {formatRupiah(o.total_price)}
                     </span>
                     {o.promo_code && o.discount_amount > 0 && (
-                      <span className="ml-2 text-xs text-[#354930]">
+                      <span className="ml-2 text-xs font-medium text-[#3D4122]">
                         (promo {o.promo_code} −{formatRupiah(o.discount_amount)})
+                      </span>
+                    )}
+                    {o.payment_status === "paid" && o.payment_method && (
+                      <span className="ml-2 bg-[#3D4122]/12 px-2 py-0.5 text-[11px] font-semibold text-[#3D4122]">
+                        Lunas · {o.payment_method}
                       </span>
                     )}
                   </div>
                   {o.status === "pending" && (
-                    <button
-                      onClick={() => cancelOrder(o.id)}
-                      className="rounded-full bg-[#F9ECE9] px-3.5 py-1.5 text-xs font-medium text-[#7A3B2E] transition hover:bg-[#F1DDD8]"
-                    >
-                      Batalkan
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {o.payment_status !== "paid" && (
+                        <Link
+                          href={`/payment/${o.id}`}
+                          className="bg-[#231C19] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#3B2F28]"
+                        >
+                          Bayar
+                        </Link>
+                      )}
+                      <button
+                        onClick={() => cancelOrder(o.id)}
+                        className="bg-[#593323] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#231C19]"
+                      >
+                        Batalkan
+                      </button>
+                    </div>
                   )}
                 </div>
                 {o.note && (
-                  <p className="mt-1.5 text-xs text-[#7A6F63]">Catatan: {o.note}</p>
+                  <p className="mt-2 text-xs text-[#5C4E44]">Catatan: {o.note}</p>
                 )}
               </div>
             ))}
@@ -129,39 +161,39 @@ export default function OrdersPage() {
 
         <section>
           <h2
-            className="text-xl font-medium"
+            className="text-2xl font-medium text-[#FBF9EF]"
             style={{ fontFamily: "var(--font-display), Georgia, serif" }}
           >
-            Reservasi Meja Saya
+            Reservasi <em className="italic">Meja Saya</em>
           </h2>
           {!loading && !error && reservations.length === 0 && (
-            <p className="mt-2 text-sm text-[#7A6F63]">Belum ada reservasi meja.</p>
+            <p className="mt-3 text-sm text-[#D4C8BA]">Belum ada reservasi meja.</p>
           )}
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             {reservations.map((r) => (
               <div
                 key={r.id}
-                className={`${CARD} flex flex-wrap items-center justify-between gap-2 p-4`}
+                className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-6`}
               >
                 <div>
-                  <p className="text-sm font-medium">
+                  <p className="text-base font-semibold">
                     {r.table_count} meja ·{" "}
                     {new Date(r.reserved_for).toLocaleString("id-ID")}
                   </p>
                   {r.note && (
-                    <p className="text-xs text-[#7A6F63]">Catatan: {r.note}</p>
+                    <p className="mt-1 text-xs text-[#5C4E44]">Catatan: {r.note}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[r.status]}`}
+                    className={`px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${STATUS_STYLE[r.status]}`}
                   >
                     {r.status}
                   </span>
                   {r.status === "pending" && (
                     <button
                       onClick={() => cancelReservation(r.id)}
-                      className="rounded-full bg-[#F9ECE9] px-3.5 py-1.5 text-xs font-medium text-[#7A3B2E] transition hover:bg-[#F1DDD8]"
+                      className="bg-[#593323] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FBF9EF] hover:bg-[#231C19]"
                     >
                       Batalkan
                     </button>
